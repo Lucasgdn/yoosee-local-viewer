@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Garagem</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; height: 100vh; height: 100dvh; overflow: hidden;
+    background: #0b0e13; color: #e6e9ef;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: flex; flex-direction: column;
+  }
+  header {
+    flex: 0 0 auto;
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 14px; background: #11151d; border-bottom: 1px solid #1d2430;
+  }
+  h1 { font-size: 16px; font-weight: 600; margin: 0; flex: 1; letter-spacing: .2px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #f59e0b; box-shadow: 0 0 8px #f59e0b88; }
+  .dot.on { background: #22c55e; box-shadow: 0 0 8px #22c55e88; }
+  .dot.off { background: #ef4444; box-shadow: 0 0 8px #ef444488; }
+  #estado { font-size: 12px; color: #8b95a7; }
+  main {
+    flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px; padding: 8px;
+  }
+  .palco {
+    position: relative; width: 100%; max-width: 1100px; aspect-ratio: 16/9;
+    max-height: calc(100dvh - 230px);
+    background: #05070a; border-radius: 12px; overflow: hidden; border: 1px solid #1d2430;
+  }
+  #video {
+    width: 100%; height: 100%; object-fit: contain; display: block;
+    transform-origin: center center; transition: transform .12s ease-out; will-change: transform;
+  }
+  .aviso {
+    position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px;
+    align-items: center; justify-content: center; text-align: center; padding: 20px;
+    color: #8b95a7; font-size: 14px;
+  }
+  .aviso b { color: #e6e9ef; font-size: 15px; }
+  .aviso small { color: #64708a; font-size: 11px; max-width: 90%; word-break: break-all; }
+  .spinner {
+    width: 26px; height: 26px; border: 3px solid #1d2430; border-top-color: #3b82f6;
+    border-radius: 50%; animation: girar 0.9s linear infinite;
+  }
+  @keyframes girar { to { transform: rotate(360deg); } }
+
+  .controles {
+    flex: 0 0 auto;
+    width: 100%; max-width: 1100px; display: flex; align-items: center; justify-content: center;
+    gap: 18px 36px; flex-wrap: wrap; padding: 12px 16px;
+    background: #11151d; border: 1px solid #1d2430; border-radius: 12px;
+  }
+  .joywrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .joystick {
+    position: relative; width: 172px; height: 172px; border-radius: 50%;
+    background: radial-gradient(circle at 50% 50%, #1b2331 0%, #121821 70%, #0e131b 100%);
+    border: 1px solid #2a3342; touch-action: none; user-select: none;
+    -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab;
+    box-shadow: inset 0 0 22px #0008;
+  }
+  .joystick:active, .joystick.ativo { cursor: grabbing; }
+  .joystick .anel {
+    position: absolute; inset: 44px; border-radius: 50%; border: 1px dashed #2c3646; pointer-events: none;
+  }
+  .joystick .marca {
+    position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px;
+    border-radius: 50%; background: #3a4658; pointer-events: none;
+  }
+  .joystick .knob {
+    position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px;
+    border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle at 35% 30%, #e8edf5 0%, #a6b2c4 45%, #6f7c91 100%);
+    border: 2px solid #cdd6e4; box-shadow: 0 6px 16px #000a;
+    transition: transform .14s ease-out;
+  }
+  .joystick.ativo .knob { transition: none; }
+  .joywrap small { color: #7c879a; font-size: 11px; text-align: center; max-width: 200px; }
+  .parar-linha { display: flex; gap: 8px; align-items: center; justify-content: center; }
+  #parar { font-size: 12px; padding: 7px 14px; color: #f87171; }
+
+  .zoombox { flex: 1 1 240px; max-width: 440px; min-width: 210px; display: flex; flex-direction: column; gap: 8px; }
+  .zoomtop { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: #b8c0ce; }
+  .zoomtop b { color: #e6e9ef; font-variant-numeric: tabular-nums; }
+  .zoomlinha { display: flex; align-items: center; gap: 8px; }
+  .zoomlinha button {
+    width: 40px; height: 40px; padding: 0; font-size: 18px; line-height: 1;
+    display: flex; align-items: center; justify-content: center; touch-action: manipulation;
+  }
+  #zoom { flex: 1; min-width: 0; height: 40px; accent-color: #3b82f6; cursor: pointer; }
+  .zoombox small { color: #7c879a; font-size: 11px; }
+  .aviso-ptz { flex-basis: 100%; text-align: center; font-size: 12px; color: #f59e0b; }
+  .aviso-ptz:empty { display: none; }
+
+  footer {
+    flex: 0 0 auto;
+    display: flex; gap: 8px; padding: 6px 16px 10px; flex-wrap: wrap; justify-content: center;
+  }
+  button, a.botao {
+    font: inherit; font-size: 13px; color: #e6e9ef; text-decoration: none;
+    background: #1a2029; border: 1px solid #2a3342; border-radius: 8px;
+    padding: 9px 14px; cursor: pointer; transition: background .15s;
+  }
+  button:hover, a.botao:hover { background: #232c39; }
+  button:active { transform: translateY(1px); }
+
+  /* Celular / tela baixa: video ocupa a tela e controles ficam sobrepostos embaixo,
+     como no app da camera, para ver video e joystick ao mesmo tempo. */
+  @media all {
+    header {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 12;
+      background: linear-gradient(to bottom, rgba(5, 8, 13, .65), transparent);
+      border: 0; padding: calc(6px + env(safe-area-inset-top)) 12px 14px;
+      pointer-events: none;
+    }
+    h1 { font-size: 14px; text-shadow: 0 1px 3px #000; }
+    main { position: fixed; inset: 0; padding: 0; gap: 0; display: block; }
+    .palco {
+      position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+      aspect-ratio: auto; border-radius: 0; border: 0; background: #000;
+    }
+    #video { width: 100%; height: 100%; object-fit: cover; }
+    .controles {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+      width: 100%; max-width: none; padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+      flex-wrap: nowrap; justify-content: space-between; align-items: flex-end; gap: 10px;
+      background: none; border: 0; border-radius: 0; pointer-events: none;
+    }
+    .controles > * { pointer-events: auto; }
+    .joywrap { gap: 6px; }
+    .joystick {
+      width: 168px; height: 168px;
+      background: rgba(18, 24, 34, .28);
+      border-color: rgba(255, 255, 255, .28);
+      box-shadow: none; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+    }
+    .joystick .knob {
+      width: 62px; height: 62px; margin: -31px 0 0 -31px;
+      background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.72) 0%, rgba(190,200,214,.52) 50%, rgba(120,132,150,.45) 100%);
+      border-color: rgba(255,255,255,.55); box-shadow: 0 4px 14px rgba(0,0,0,.35);
+    }
+    .joystick .anel { inset: 42px; border-color: rgba(255,255,255,.22); }
+    .joystick .marca { background: rgba(255,255,255,.35); }
+    .joywrap small, .zoombox small { display: none; }
+    #parar {
+      padding: 5px 10px; font-size: 11px; color: #ffb4b4;
+      background: rgba(26, 32, 41, .35); border-color: rgba(255, 255, 255, .25);
+      backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+    }
+    .zoombox { flex: 0 1 210px; min-width: 0; max-width: 210px; margin-left: auto; align-items: flex-end; }
+    .zoomtop { color: #fff; text-shadow: 0 1px 3px #000; }
+    .zoomtop b { color: #fff; }
+    .zoomlinha button {
+      width: 34px; height: 34px; font-size: 16px;
+      background: rgba(26, 32, 41, .35); border-color: rgba(255, 255, 255, .25);
+      backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+    }
+    #zoom { height: 34px; }
+    footer {
+      position: fixed; top: calc(8px + env(safe-area-inset-top)); right: 12px; z-index: 13;
+      display: flex; gap: 6px; padding: 0; flex-wrap: nowrap; background: none;
+    }
+    footer button, footer a.botao {
+      padding: 6px 10px; font-size: 11px; background: rgba(26, 32, 41, .35);
+      border-color: rgba(255, 255, 255, .25); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+    }
+    .aviso-ptz {
+      position: fixed; left: 10px; right: 10px; bottom: calc(180px + env(safe-area-inset-bottom));
+      z-index: 11; flex-basis: auto; background: rgba(17,21,29,.75); padding: 4px 8px; border-radius: 6px;
+    }
+  }
+  @media (max-width: 520px) {
+    footer { display: none; }
+    .joystick { width: 146px; height: 146px; }
+    .joystick .knob { width: 56px; height: 56px; margin: -28px 0 0 -28px; }
+    .joystick .anel { inset: 36px; }
+    .zoombox { flex: 0 1 160px; max-width: 160px; }
+    .aviso-ptz { bottom: calc(158px + env(safe-area-inset-bottom)); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <span id="ponto" class="dot"></span>
+  <h1>Garagem</h1>
+  <span id="estado">conectando...</span>
+</header>
+
+<main>
+  <div class="palco" id="palco">
+    <img id="video" alt="Câmera ao vivo">
+    <div class="aviso" id="aviso">
+      <div class="spinner"></div>
+      <b>Conectando na câmera...</b>
+      <small id="detalhe"></small>
+    </div>
+  </div>
+
+  <section class="controles" aria-label="Controles da câmera">
+    <div class="joywrap">
+      <div class="joystick" id="joystick" role="application" aria-label="Joystick da câmera: arraste para qualquer direção">
+        <div class="anel"></div>
+        <div class="marca"></div>
+        <div class="knob" id="joystickKnob"></div>
+      </div>
+      <div class="parar-linha">
+        <button type="button" id="parar" aria-label="Parar movimento">■ Parar</button>
+      </div>
+      <small>Arraste a bolinha para qualquer lado (inclusive na diagonal). Solte para parar.</small>
+    </div>
+    <div class="zoombox">
+      <div class="zoomtop"><label for="zoom">Zoom digital</label><b id="zoomValor">1.0x</b></div>
+      <div class="zoomlinha">
+        <button type="button" id="zoomMenos" aria-label="Diminuir zoom">−</button>
+        <input id="zoom" type="range" min="1" max="4" step="0.1" value="1">
+        <button type="button" id="zoomMais" aria-label="Aumentar zoom">+</button>
+      </div>
+      <small>O zoom é digital (na tela). No PC, as setas do teclado também movem.</small>
+    </div>
+    <div id="ptzAviso" class="aviso-ptz" role="status" aria-live="polite"></div>
+  </section>
+</main>
+
+<footer>
+  <button id="foto">Tirar foto</button>
+  <button id="tela">Tela cheia</button>
+  <a class="botao" href="/status" target="_blank">Diagnóstico</a>
+</footer>
+
+<script>
+  const img = document.getElementById('video');
+  const aviso = document.getElementById('aviso');
+  const ponto = document.getElementById('ponto');
+  const estado = document.getElementById('estado');
+  const detalhe = document.getElementById('detalhe');
+  let tentativas = 0;
+
+  function conectar() {
+    img.src = '/stream?t=' + Date.now();
+  }
+
+  img.addEventListener('load', () => {
+    tentativas = 0;
+    ponto.className = 'dot on';
+    estado.textContent = 'ao vivo';
+    aviso.style.display = 'none';
+  });
+
+  img.addEventListener('error', () => {
+    tentativas++;
+    ponto.className = 'dot off';
+    estado.textContent = 'sem sinal - reconectando';
+    aviso.style.display = 'flex';
+    detalhe.textContent = '';
+    setTimeout(conectar, Math.min(2000 + tentativas * 1000, 8000));
+  });
+
+  document.getElementById('foto').onclick = () => {
+    const a = document.createElement('a');
+    a.href = '/snapshot?t=' + Date.now();
+    a.download = 'garagem-' + new Date().toISOString().replace(/[:.]/g, '-') + '.jpg';
+    a.click();
+  };
+
+  document.getElementById('tela').onclick = () => {
+    const p = document.getElementById('palco');
+    if (document.fullscreenElement) document.exitFullscreen();
+    else p.requestFullscreen && p.requestFullscreen();
+  };
+
+  // mostra o motivo no aviso quando a camera nao responde
+  setInterval(async () => {
+    try {
+      const r = await fetch('/status');
+      const s = await r.json();
+      if (!s.online) {
+        const e = (s.erros || []).join(' ');
+        if (/405|401|Method Not Allowed|Unauthorized/.test(e)) {
+          detalhe.textContent = 'A câmera recusou o acesso (RTSP desligado ou senha errada).';
+        } else if (/Connection refused|timed out|No route/.test(e)) {
+          detalhe.textContent = 'Câmera não respondeu. Confira se ela está ligada.';
+        } else if (e) {
+          detalhe.textContent = e.slice(-160);
+        }
+      }
+    } catch {}
+  }, 4000);
+
+  // ---------- Controles PTZ (joystick analogico) ----------
+  const joystick = document.getElementById('joystick');
+  const knob = document.getElementById('joystickKnob');
+  const ptzAviso = document.getElementById('ptzAviso');
+  const KEEPALIVE = 120;      // reenvia enquanto segura (servidor coalesce, 1 comando ONVIF por vez)
+  const DEADZONE = 0.16;      // zona morta perto do centro
+  const VEL = 0.8;            // firmware ONVIF anda um passo fixo por comando; manter velocidade cheia
+  let joyPointer = null;
+  let joyStart = null;
+  let joyVel = { x: 0, y: 0 };
+  let ultimoEnvio = { x: 0, y: 0 };
+  let ultimoEnvioEm = 0;
+  let timerKeep = null;
+  let avisoTimer = null;
+  let seqPtz = 0;
+  const sessaoPtz = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+  function mostrarAviso(msg) {
+    ptzAviso.textContent = msg;
+    clearTimeout(avisoTimer);
+    avisoTimer = setTimeout(() => { ptzAviso.textContent = ''; }, 5000);
+  }
+
+  function limparAviso() {
+    clearTimeout(avisoTimer);
+    ptzAviso.textContent = '';
+  }
+
+  function enviarPtz(x, y) {
+    return fetch('/ptz', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ x: x, y: y, seq: ++seqPtz, sessao: sessaoPtz })
+    }).then(async (r) => {
+      let dados = {};
+      try { dados = await r.json(); } catch {}
+      if (!r.ok || !dados.ok) throw new Error((dados && dados.erro) || ('erro ' + r.status));
+      limparAviso();
+    }).catch((e) => {
+      mostrarAviso('Não consegui mover a câmera: ' + (e.message || 'falha de conexão'));
+    });
+  }
+
+  function pararTimer() {
+    if (timerKeep) { clearInterval(timerKeep); timerKeep = null; }
+  }
+
+  function reenviarAtual() {
+    if (joyVel.x !== 0 || joyVel.y !== 0) {
+      ultimoEnvio = { x: joyVel.x, y: joyVel.y };
+      ultimoEnvioEm = Date.now();
+      enviarPtz(joyVel.x, joyVel.y);
+    }
+  }
+
+  function iniciarKeepalive() {
+    if (timerKeep) return;
+    timerKeep = setInterval(reenviarAtual, KEEPALIVE);
+  }
+
+  function definirMovimento(x, y) {
+    x = Math.round(x * 100) / 100;
+    y = Math.round(y * 100) / 100;
+    const mudou = x !== ultimoEnvio.x || y !== ultimoEnvio.y;
+    joyVel = { x: x, y: y };
+    if (!mudou) return;
+    if (x === 0 && y === 0) {
+      ultimoEnvio = { x: 0, y: 0 };
+      ultimoEnvioEm = Date.now();
+      enviarPtz(0, 0);
+      return;
+    }
+    // limita a taxa de envios durante o arraste; o keepalive completa
+    if (Date.now() - ultimoEnvioEm >= 70) {
+      ultimoEnvio = { x: x, y: y };
+      ultimoEnvioEm = Date.now();
+      enviarPtz(x, y);
+    }
+  }
+
+  function encerrarMovimento(usarBeacon) {
+    pararTimer();
+    joyPointer = null;
+    joyStart = null;
+    joyVel = { x: 0, y: 0 };
+    ultimoEnvio = { x: 0, y: 0 };
+    joystick.classList.remove('ativo');
+    knob.style.transform = '';
+    if (usarBeacon && navigator.sendBeacon) {
+      try {
+        navigator.sendBeacon('/ptz', new Blob([JSON.stringify({ x: 0, y: 0, seq: ++seqPtz, sessao: sessaoPtz })], { type: 'application/json' }));
+        return;
+      } catch {}
+    }
+    enviarPtz(0, 0);
+  }
+
+  function atualizarJoystick(e) {
+    if (!joyStart) return;
+    const r = joystick.getBoundingClientRect();
+    const raio = r.width * 0.34;
+    // Direcao = movimento do mouse/dedo a partir de onde apertou (nao a posicao
+    // absoluta no circulo). Assim, clicar torto na bolinha e arrastar para baixo
+    // continua indo para baixo, sem puxar para o lado.
+    let dx = e.clientX - joyStart.x;
+    let dy = e.clientY - joyStart.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > raio) { dx = dx / dist * raio; dy = dy / dist * raio; }
+    knob.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)';
+    const nx = dx / raio;
+    const ny = dy / raio;
+    const mag = Math.hypot(nx, ny);
+    if (mag < DEADZONE) { definirMovimento(0, 0); return; }
+    let ux = nx / mag;
+    let uy = ny / mag;
+    // trava eixo: se o arrasto e quase reto (vertical ou horizontal), zera o
+    // desvio pequeno do outro eixo para nao sair andando de lado sem querer
+    if (Math.abs(ux) < Math.abs(uy) * 0.35) ux = 0;
+    else if (Math.abs(uy) < Math.abs(ux) * 0.35) uy = 0;
+    if (ux === 0 && uy === 0) { definirMovimento(0, 0); return; }
+    // Qualquer direcao fora da zona morta vai na velocidade cheia: o firmware
+    // da camera ignora a magnitude e anda um passo fixo por comando ONVIF.
+    // tela: y para baixo = camera para baixo (y negativo no ONVIF)
+    definirMovimento(ux * VEL, -uy * VEL);
+  }
+
+  joystick.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    if (joyPointer !== null) return;
+    joyPointer = e.pointerId;
+    joyStart = { x: e.clientX, y: e.clientY };
+    try { joystick.setPointerCapture(e.pointerId); } catch {}
+    joystick.classList.add('ativo');
+    knob.style.transform = 'translate(0px, 0px)';
+    iniciarKeepalive();
+  });
+
+  joystick.addEventListener('pointermove', (e) => {
+    if (joyPointer !== e.pointerId) return;
+    e.preventDefault();
+    atualizarJoystick(e);
+  });
+
+  function soltarJoystick(e) {
+    if (joyPointer === null || e.pointerId !== joyPointer) return;
+    encerrarMovimento(false);
+  }
+  joystick.addEventListener('pointerup', soltarJoystick);
+  joystick.addEventListener('pointercancel', soltarJoystick);
+  joystick.addEventListener('lostpointercapture', soltarJoystick);
+  joystick.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  document.getElementById('parar').addEventListener('click', () => encerrarMovimento(false));
+
+  window.addEventListener('blur', () => { if (joyPointer !== null) encerrarMovimento(false); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && joyPointer !== null) encerrarMovimento(false);
+  });
+  window.addEventListener('pagehide', () => { if (joyPointer !== null) encerrarMovimento(true); });
+
+  // Teclado (PC): setas, inclusive duas ao mesmo tempo (diagonal)
+  const TECLAS = {
+    ArrowUp: [0, 0.8],
+    ArrowDown: [0, -0.8],
+    ArrowLeft: [-0.8, 0],
+    ArrowRight: [0.8, 0]
+  };
+  const teclas = new Set();
+  function atualizarTeclado() {
+    if (joyPointer !== null) return;
+    if (!teclas.size) {
+      if (joyVel.x !== 0 || joyVel.y !== 0) encerrarMovimento(false);
+      return;
+    }
+    let x = 0, y = 0;
+    for (const k of teclas) { x += TECLAS[k][0]; y += TECLAS[k][1]; }
+    if (x !== 0 && y !== 0) { x = x / Math.SQRT2; y = y / Math.SQRT2; }
+    x = Math.round(x * 100) / 100;
+    y = Math.round(y * 100) / 100;
+    joyVel = { x: x, y: y };
+    ultimoEnvio = { x: x, y: y };
+    ultimoEnvioEm = Date.now();
+    enviarPtz(x, y);
+    iniciarKeepalive();
+  }
+  window.addEventListener('keydown', (e) => {
+    if (!TECLAS[e.key]) return;
+    const alvo = e.target;
+    if (alvo && /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName)) return;
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    e.preventDefault();
+    if (joyPointer !== null || teclas.has(e.key)) return;
+    teclas.add(e.key);
+    atualizarTeclado();
+  });
+  window.addEventListener('keyup', (e) => {
+    if (!TECLAS[e.key]) return;
+    if (!teclas.delete(e.key)) return;
+    atualizarTeclado();
+  });
+
+  // ---------- Zoom digital (na tela) ----------
+  const zoom = document.getElementById('zoom');
+  const zoomValor = document.getElementById('zoomValor');
+  function aplicarZoom(v) {
+    let z = Math.max(1, Math.min(4, Number(v) || 1));
+    z = Math.round(z * 10) / 10;
+    zoom.value = String(z);
+    zoomValor.textContent = z.toFixed(1) + 'x';
+    img.style.transform = z <= 1 ? '' : 'scale(' + z + ')';
+  }
+  zoom.addEventListener('input', () => aplicarZoom(zoom.value));
+  document.getElementById('zoomMenos').addEventListener('click', () => aplicarZoom(Number(zoom.value) - 0.2));
+  document.getElementById('zoomMais').addEventListener('click', () => aplicarZoom(Number(zoom.value) + 0.2));
+
+  conectar();
+</script>
+</body>
+</html>

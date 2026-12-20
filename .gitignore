@@ -1,0 +1,12 @@
+# Configuracao local com IP e senha da camera - NUNCA commitar
+config.json
+config.local.json
+
+# Binario do ffmpeg (baixado automaticamente pelo iniciar.bat)
+bin/
+
+# Logs e dependencias
+*.log
+node_modules/
+.env
+.env.*

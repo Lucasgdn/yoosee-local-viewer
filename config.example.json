@@ -1,0 +1,14 @@
+{
+  "nome": "Garagem",
+  "cameraHost": "192.168.1.50",
+  "cameraPort": 554,
+  "caminho": "/onvif1",
+  "usuario": "admin",
+  "senha": "SUA_SENHA_RTSP",
+  "onvifPort": 5000,
+  "proxyPort": 8554,
+  "porta": 8090,
+  "altura": 720,
+  "qualidade": 5,
+  "ffmpeg": "bin\\ffmpeg\\bin\\ffmpeg.exe"
+}
